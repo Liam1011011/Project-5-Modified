@@ -1,0 +1,175 @@
+// Project 5 - Controlling Traffic
+
+#define westButton 3 
+#define eastButton 13
+#define pedButton 7 
+
+#define westRed 2
+#define westYellow 1 
+#define westGreen 0
+
+#define eastRed 12
+#define eastYellow 11
+#define eastGreen 10
+
+#define pedRed 6
+#define pedYellow 5
+#define pedBlue 4 
+ 
+#define yellowBlinkTime 500 // 0.5 seconds for yellow light blink
+ 
+boolean trafficWest = true; // west = true, east = false
+int flowTime = 10000;       // amount of time to let traffic flow
+int changeDelay = 2000;     // amount of time between color changes
+int pedCrossTime = 8000;    // amount of time to let pedestrians cross 
+ 
+void setup()
+{
+   // set up the digital I/O pins
+   pinMode(westButton, INPUT);
+   pinMode(eastButton, INPUT);
+   pinMode(pedButton, INPUT); 
+   pinMode(westRed, OUTPUT);
+   pinMode(westYellow, OUTPUT);
+   pinMode(westGreen, OUTPUT);
+   pinMode(eastRed, OUTPUT);
+   pinMode(eastYellow, OUTPUT);
+   pinMode(eastGreen, OUTPUT);
+   pinMode(pedRed, OUTPUT);
+   pinMode(pedYellow, OUTPUT);
+   pinMode(pedBlue, OUTPUT);   
+   
+   // set initial state for lights
+   digitalWrite(westRed, LOW);
+   digitalWrite(westYellow, LOW);
+   digitalWrite(westGreen, HIGH); 
+   digitalWrite(eastRed, HIGH);
+   digitalWrite(eastYellow, LOW);
+   digitalWrite(eastGreen, LOW);
+   digitalWrite(pedRed, HIGH);
+   digitalWrite(pedYellow, LOW);
+   digitalWrite(pedBlue, LOW);   
+}
+ 
+void loop()
+{
+      digitalWrite(westYellow, LOW); // prevents glitch where westYellow hangs HIGH initially
+   if ( digitalRead(westButton) == HIGH ) // request west>east traffic flow
+   {
+      if ( trafficWest != true ) 
+      {
+         trafficWest = true; 
+         delay(flowTime);    
+         digitalWrite(eastGreen, LOW); 
+         digitalWrite(eastYellow, HIGH);
+         delay(changeDelay);
+         digitalWrite(eastYellow, LOW);
+         digitalWrite(eastRed, HIGH);
+         delay(changeDelay); 
+         for ( int a = 0; a < 5; a++ ) 
+         {
+             digitalWrite(westYellow, LOW);
+             delay(yellowBlinkTime);
+             digitalWrite(westYellow, HIGH);
+             delay(yellowBlinkTime);
+         }
+         digitalWrite(westYellow, LOW);
+         digitalWrite(westRed, LOW); 
+         digitalWrite(westGreen, HIGH); 
+       }
+   }
+   
+   if ( digitalRead(eastButton) == HIGH ) // request east>west traffic flow
+   {
+      if ( trafficWest == true ) 
+      {
+         trafficWest = false; 
+         delay(flowTime);     
+         digitalWrite(westGreen, LOW); 
+         digitalWrite(westYellow, HIGH);
+         delay(changeDelay);
+         digitalWrite(westYellow, LOW);
+         digitalWrite(westRed, HIGH);
+         delay(changeDelay); 
+         for ( int a = 0 ; a < 5 ; a++ ) 
+         {
+            digitalWrite(eastYellow, LOW);
+            delay(yellowBlinkTime);
+            digitalWrite(eastYellow, HIGH);
+            delay(yellowBlinkTime);
+         } 
+         digitalWrite(eastYellow, LOW); 
+         digitalWrite(eastRed, LOW); 
+         digitalWrite(eastGreen, HIGH); 
+      }
+   }
+
+   if ( digitalRead(pedButton) == HIGH ) 
+   {
+      delay(flowTime); // Wait before interrupting traffic
+      
+      // Turn off whatever green light is currently on
+      if (digitalRead(westGreen) == HIGH)
+      {
+         digitalWrite(westGreen, LOW);      
+         digitalWrite(westYellow, HIGH);
+         delay(changeDelay);
+         digitalWrite(westYellow, LOW);
+         digitalWrite(westRed, HIGH);
+      }
+      else
+      {
+         digitalWrite(eastGreen, LOW);      
+         digitalWrite(eastYellow, HIGH);
+         delay(changeDelay);
+         digitalWrite(eastYellow, LOW);
+         digitalWrite(eastRed, HIGH);
+      }
+      delay(changeDelay);
+      
+      // Pedestrian sequence starts
+      digitalWrite(pedRed, LOW);
+      for ( int a = 0 ; a < 5 ; a++ ) 
+      {
+         digitalWrite(pedYellow, LOW);
+         delay(yellowBlinkTime);
+         digitalWrite(pedYellow, HIGH);
+         delay(yellowBlinkTime);
+      } 
+      digitalWrite(pedYellow, LOW);
+      digitalWrite(pedBlue, HIGH);
+      
+      delay(pedCrossTime); // Give pedestrians time to cross
+      
+      digitalWrite(pedBlue, LOW);
+      digitalWrite(pedYellow, HIGH);
+      delay(changeDelay);
+      digitalWrite(pedYellow, LOW);
+      digitalWrite(pedRed, HIGH);
+      delay(changeDelay); // Buffer before cars start moving again
+      
+      // Restore the car lights based on which way traffic was flowing
+      if (trafficWest == true) {
+         digitalWrite(westRed, LOW);
+      for ( int a = 0 ; a < 5 ; a++ ) 
+      {
+         digitalWrite(westYellow, LOW);
+         delay(yellowBlinkTime);
+         digitalWrite(westYellow, HIGH);
+         delay(yellowBlinkTime);
+      } 
+         digitalWrite(westGreen, HIGH);
+      } 
+      else {
+         digitalWrite(eastRed, LOW);
+      for ( int a = 0 ; a < 5 ; a++ ) 
+      {
+         digitalWrite(eastYellow, LOW);
+         delay(yellowBlinkTime);
+         digitalWrite(eastYellow, HIGH);
+         delay(yellowBlinkTime);
+      } 
+         digitalWrite(eastGreen, HIGH);
+      }
+   }
+}
